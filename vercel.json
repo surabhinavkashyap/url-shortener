@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
-  "buildCommand": "npm --prefix client install && npm --prefix client run build"
+  "buildCommand": "npm --prefix client install && npm --prefix client run build",
+  "functions": {
+    "index.js": {
+      "includeFiles": "public/**"
+    }
+  }
 }

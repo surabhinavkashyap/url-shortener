@@ -11,6 +11,11 @@ const express = require('express');
 const port = process.env.PORT || 3001;
 const app = express();
 
+const staticDir = [
+  path.join(__dirname, 'public'),
+  path.join(__dirname, 'client', 'dist'),
+].find((dir) => fs.existsSync(path.join(dir, 'index.html')));
+
 app.use(express.json());
 
 app.use((req, res, next) => {
@@ -18,27 +23,16 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
-
 app.get('/health', (req, res) => {
   res.status(200).json({ message: 'Server is running' });
 });
 
-app.use('/api/urls', urlsRouter);
-
-// Local/dev: serve the Vite build from client/dist.
-// On Vercel, static files come from /public (CDN) and express.static is ignored.
-const clientDist = path.join(__dirname, 'client', 'dist');
-if (!process.env.VERCEL && fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
-} else if (!process.env.VERCEL) {
+if (staticDir) {
+  app.use(express.static(staticDir));
+  app.get('/', (req, res) => {
+    res.sendFile(path.join(staticDir, 'index.html'));
+  });
+} else {
   app.get('/', (req, res) => {
     res.status(200).json({
       message: 'URL shortener API',
@@ -51,6 +45,17 @@ if (!process.env.VERCEL && fs.existsSync(clientDist)) {
     });
   });
 }
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use('/api/urls', urlsRouter);
 
 app.get('/:code', redirectUrl);
 

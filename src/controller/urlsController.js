@@ -10,8 +10,11 @@ function isHttpUrl(value) {
 }
 
 function getBaseUrl() {
-  if (process.env.BASE_URL) {
-    return process.env.BASE_URL.replace(/\/$/, '');
+  const configured = (process.env.BASE_URL || '').trim().replace(/\/$/, '');
+  const isLocalhost = !configured || /localhost|127\.0\.0\.1/i.test(configured);
+
+  if (configured && !isLocalhost) {
+    return configured;
   }
   if (process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
@@ -19,7 +22,7 @@ function getBaseUrl() {
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
-  return 'http://localhost:3001';
+  return configured || 'http://localhost:3001';
 }
 
 function toResponse(url) {
